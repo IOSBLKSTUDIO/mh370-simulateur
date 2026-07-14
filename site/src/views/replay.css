@@ -1,0 +1,73 @@
+/* Styles spécifiques à la vue Reconstitution (portage du simulateur d'origine). */
+#rp-head { top: 14px; left: 14px; padding: 12px 16px; max-width: 330px; }
+#rp-head h1 { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; }
+#rp-head h1 span { color: var(--mut); font-weight: 500; }
+#rp-head .sub { font-size: 12px; color: var(--mut); margin-top: 3px; line-height: 1.45; }
+#rp-head .lock { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11px; color: var(--txt); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; letter-spacing: 0.02em; }
+#rp-head .lock i { width: 7px; height: 7px; border-radius: 50%; background: var(--conf); flex: none; }
+
+#rp-chrono { top: 138px; left: 14px; bottom: 118px; width: 330px; display: flex; flex-direction: column; }
+#rp-chrono h2 { padding: 12px 16px 8px; }
+#rp-evts { overflow-y: auto; padding: 0 8px 10px; scrollbar-width: thin; scrollbar-color: #2a3644 transparent; }
+.rp-evt { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 8px; border-radius: 8px; opacity: 0.38; transition: opacity 0.25s, background 0.25s; }
+.rp-evt time { font-family: var(--mono); font-size: 12px; color: var(--mut); line-height: 1.5; }
+.rp-evt time b { display: block; color: var(--txt); font-weight: 500; }
+.rp-evt .l { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.rp-evt .d { font-size: 12px; color: var(--mut); line-height: 1.4; margin-top: 2px; }
+.rp-evt.past { opacity: 0.72; }
+.rp-evt.on { opacity: 1; background: rgba(89, 183, 255, 0.09); }
+.rp-evt.on .l { color: var(--conf); }
+.rp-evt.inf.on { background: rgba(240, 166, 60, 0.10); }
+.rp-evt.inf.on .l { color: var(--inf); }
+.rp-evt.al.on { background: rgba(255, 85, 75, 0.10); }
+.rp-evt.al.on .l { color: var(--alert); }
+
+#rp-stats { top: 14px; right: 14px; padding: 12px 16px; width: 238px; }
+#rp-fbar { height: 4px; border-radius: 2px; background: #1b2530; margin-top: 6px; overflow: hidden; }
+#rp-fbar i { display: block; height: 100%; background: var(--inf); width: 100%; transition: width 0.3s linear; }
+#rp-src { font-size: 11px; color: var(--mut); margin-top: 9px; line-height: 1.5; }
+#rp-src b { color: var(--txt); font-weight: 600; }
+
+#rp-legend { right: 14px; bottom: 118px; padding: 10px 14px; font-size: 12px; }
+.rp-lg { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; user-select: none; }
+.rp-lg i { width: 18px; height: 0; border-top: 3px solid; flex: none; border-radius: 2px; }
+.rp-lg.off { opacity: 0.35; }
+.rp-lg .sq { width: 12px; height: 12px; border-radius: 3px; border: none; }
+
+#rp-zoom { bottom: 230px; }
+
+#rp-bar { left: 14px; right: 14px; bottom: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+#rp-now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#rp-nowlbl { font-size: 14px; font-weight: 600; }
+#rp-nowdet { font-size: 12px; color: var(--mut); }
+#rp-row { display: flex; align-items: center; gap: 12px; }
+#rp-play { width: 44px; font-size: 14px; }
+#rp-tl { position: relative; flex: 1; height: 26px; display: flex; align-items: center; }
+#rp-tl input { width: 100%; }
+#rp-prog { position: absolute; left: 0; top: 11px; height: 4px; background: var(--conf); border-radius: 2px; pointer-events: none; z-index: 1; }
+.rp-tick { position: absolute; top: 8px; width: 2px; height: 10px; border-radius: 1px; pointer-events: none; z-index: 1; }
+#rp-rates { display: flex; gap: 4px; }
+#rp-rates button { padding: 5px 8px; font-size: 11px; font-family: var(--mono); color: var(--mut); }
+#rp-rates button.on { color: var(--txt); border-color: var(--conf); background: rgba(89, 183, 255, 0.10); }
+#rp-follow.on { border-color: var(--conf); color: var(--conf); }
+
+#rp-endcard {
+  left: 50%; bottom: 130px; transform: translateX(-50%) translateY(16px);
+  padding: 16px 20px; max-width: 430px; text-align: center; z-index: 1200;
+  opacity: 0; pointer-events: none; transition: opacity 0.5s, transform 0.5s;
+}
+#rp-endcard.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+#rp-endcard h3 { font-size: 15px; font-weight: 700; color: var(--alert); letter-spacing: 0.03em; }
+#rp-endcard p { font-size: 12.5px; color: var(--mut); line-height: 1.55; margin: 8px 0 12px; }
+
+@media (max-width: 900px) {
+  #rp-chrono { display: none; }
+  #rp-head { max-width: 250px; padding: 10px 12px; }
+  #rp-head h1 { font-size: 16px; }
+  #rp-stats { width: 205px; padding: 10px 12px; }
+  #rp-src { display: none; }
+  #rp-legend { display: none; }
+  #rp-zoom { bottom: 118px; }
+  #rp-bar { padding: 10px 12px; }
+  #rp-rates button:nth-child(4) { display: none; }
+}

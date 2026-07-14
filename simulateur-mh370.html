@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MH370 — Reconstitution du vol · 8 mars 2014</title>
+<style>
+:root{
+  --bg:#070B10;
+  --panel:rgba(9,14,20,.86);
+  --line:rgba(148,170,190,.16);
+  --txt:#E7EDF3;
+  --mut:#8595A6;
+  --conf:#59B7FF;
+  --inf:#F0A63C;
+  --arc:#A08BFF;
+  --alert:#FF554B;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+#cv{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+#cv.drag{cursor:grabbing}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:1000}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+
+#head{top:14px;left:14px;padding:12px 16px;max-width:330px}
+#head h1{font-size:19px;font-weight:700;letter-spacing:.04em}
+#head h1 span{color:var(--mut);font-weight:500}
+#head .sub{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.45}
+#head .lock{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--txt);border:1px solid var(--line);border-radius:99px;padding:3px 10px;letter-spacing:.02em}
+#head .lock i{width:7px;height:7px;border-radius:50%;background:var(--conf);flex:none}
+
+#chrono{top:132px;left:14px;bottom:118px;width:330px;display:flex;flex-direction:column}
+#chrono h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);padding:12px 16px 8px;font-weight:600}
+#evts{overflow-y:auto;padding:0 8px 10px;scrollbar-width:thin;scrollbar-color:#2A3644 transparent}
+.evt{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px;border-radius:8px;opacity:.38;transition:opacity .25s,background .25s}
+.evt time{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--mut);line-height:1.5}
+.evt time b{display:block;color:var(--txt);font-weight:500}
+.evt .l{font-size:13px;font-weight:600;line-height:1.35}
+.evt .d{font-size:12px;color:var(--mut);line-height:1.4;margin-top:2px}
+.evt.past{opacity:.72}
+.evt.on{opacity:1;background:rgba(89,183,255,.09)}
+.evt.on .l{color:var(--conf)}
+.evt.inf.on{background:rgba(240,166,60,.10)}
+.evt.inf.on .l{color:var(--inf)}
+.evt.al.on{background:rgba(255,85,75,.10)}
+.evt.al.on .l{color:var(--alert)}
+
+#stats{top:14px;right:14px;padding:12px 16px;width:238px}
+.st{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.st:last-child{border-bottom:none}
+.st .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.st .v{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;font-weight:500;text-align:right}
+#fbar{height:4px;border-radius:2px;background:#1B2530;margin-top:6px;overflow:hidden}
+#fbar i{display:block;height:100%;background:var(--inf);width:100%;transition:width .3s linear}
+#src{font-size:11px;color:var(--mut);margin-top:9px;line-height:1.5}
+#src b{color:var(--txt);font-weight:600}
+
+#legend{right:14px;bottom:118px;padding:10px 14px;font-size:12px}
+.lg{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer;user-select:none}
+.lg i{width:18px;height:0;border-top:3px solid;flex:none;border-radius:2px}
+.lg.off{opacity:.35}
+.lg .sq{width:12px;height:12px;border-radius:3px;border:none}
+
+#zoomctl{right:14px;bottom:230px;display:flex;flex-direction:column;overflow:hidden;padding:0}
+#zoomctl button{border:none;border-bottom:1px solid var(--line);border-radius:0;width:40px;height:38px;font-size:17px}
+#zoomctl button:last-child{border-bottom:none}
+
+#bar{left:14px;right:14px;bottom:14px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+#now{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#nowlbl{font-size:14px;font-weight:600}
+#nowdet{font-size:12px;color:var(--mut)}
+#row{display:flex;align-items:center;gap:12px}
+button{font-family:inherit;background:transparent;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;transition:background .15s}
+button:hover{background:rgba(148,170,190,.12)}
+button:focus-visible{outline:2px solid var(--conf);outline-offset:2px}
+#play{width:44px;font-size:14px}
+#tl{position:relative;flex:1;height:26px;display:flex;align-items:center}
+#tl input{width:100%;-webkit-appearance:none;appearance:none;background:transparent;height:26px;cursor:pointer;position:relative;z-index:2}
+#tl input::-webkit-slider-runnable-track{height:4px;background:#1B2530;border-radius:2px}
+#tl input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--txt);margin-top:-5px;border:2px solid var(--bg)}
+#tl input::-moz-range-track{height:4px;background:#1B2530;border-radius:2px}
+#tl input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--txt);border:2px solid var(--bg)}
+#prog{position:absolute;left:0;top:11px;height:4px;background:var(--conf);border-radius:2px;pointer-events:none;z-index:1}
+.tick{position:absolute;top:8px;width:2px;height:10px;border-radius:1px;pointer-events:none;z-index:1}
+#rates{display:flex;gap:4px}
+#rates button{padding:5px 8px;font-size:11px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--mut)}
+#rates button.on{color:var(--txt);border-color:var(--conf);background:rgba(89,183,255,.10)}
+#follow.on{border-color:var(--conf);color:var(--conf)}
+
+#tip{position:fixed;z-index:1400;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;max-width:250px;pointer-events:none;display:none;backdrop-filter:blur(10px)}
+#tip b{font-weight:600}
+#tip .m{color:var(--mut);font-size:11.5px}
+
+#endcard{position:fixed;left:50%;bottom:130px;transform:translateX(-50%) translateY(16px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;max-width:430px;text-align:center;z-index:1200;opacity:0;pointer-events:none;transition:opacity .5s,transform .5s;backdrop-filter:blur(10px)}
+#endcard.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#endcard h3{font-size:15px;font-weight:700;color:var(--alert);letter-spacing:.03em}
+#endcard p{font-size:12.5px;color:var(--mut);line-height:1.55;margin:8px 0 12px}
+
+@media (max-width:900px){
+  #chrono{display:none}
+  #head{max-width:250px;padding:10px 12px}
+  #head h1{font-size:16px}
+  #stats{width:205px;padding:10px 12px}
+  #src{display:none}
+  #legend{display:none}
+  #zoomctl{bottom:118px}
+  #bar{padding:10px 12px}
+  #rates button:nth-child(4){display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .evt{transition:none}
+}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Carte de la reconstitution du vol MH370" role="application"></canvas>
+
+<div class="panel" id="head">
+  <h1>MH370 <span>· 9M-MRO</span></h1>
+  <div class="sub">Reconstitution du vol du 8 mars 2014 — Kuala Lumpur → océan Indien sud. 239 personnes à bord.</div>
+  <div class="lock"><i></i>Données figées — rapports officiels, aucun paramètre modifiable</div>
+</div>
+
+<div class="panel" id="chrono">
+  <h2>Chronologie (UTC / heure Malaisie)</h2>
+  <div id="evts"></div>
+</div>
+
+<div class="panel" id="stats">
+  <div class="st"><span class="k">UTC</span><span class="v" id="tutc">16:41:43</span></div>
+  <div class="st"><span class="k">Malaisie</span><span class="v" id="tmyt">00:41:43</span></div>
+  <div class="st"><span class="k">Vitesse sol</span><span class="v" id="spd">0 kt</span></div>
+  <div class="st"><span class="k">Distance</span><span class="v" id="dist">0 NM</span></div>
+  <div class="st"><span class="k">Source</span><span class="v" id="srcv" style="font-size:11px">Radar civil</span></div>
+  <div class="st" style="display:block;border-bottom:none">
+    <div style="display:flex;justify-content:space-between"><span class="k">Carburant</span><span class="v" id="fuel">49 100 kg</span></div>
+    <div id="fbar"><i></i></div>
+  </div>
+  <div id="src">Sources : <b>SIR Malaisie 2018</b>, <b>ATSB 2017</b>, Inmarsat (BTO/BFO), CSIRO, Ocean Infinity. Trajet sud et point final : estimations, jamais confirmés.</div>
+</div>
+
+<div class="panel" id="legend">
+  <div class="lg" data-g="conf"><i style="border-color:var(--conf)"></i>Trajet confirmé (radar)</div>
+  <div class="lg" data-g="inf"><i style="border-color:var(--inf);border-top-style:dashed"></i>Trajet déduit (Inmarsat)</div>
+  <div class="lg" data-g="arcs"><i style="border-color:var(--arc);border-top-style:dashed"></i>Arcs satellite 1→7</div>
+  <div class="lg" data-g="zones"><i class="sq" style="background:rgba(79,201,143,.4)"></i>Zones explorées 2014-2026</div>
+  <div class="lg" data-g="deb"><i class="sq" style="background:var(--inf);border-radius:50%"></i>Débris retrouvés</div>
+</div>
+
+<div class="panel" id="zoomctl">
+  <button id="zin" aria-label="Zoomer">+</button>
+  <button id="zout" aria-label="Dézoomer">−</button>
+</div>
+
+<div class="panel" id="bar">
+  <div id="now"><span id="nowlbl">Décollage de Kuala Lumpur</span><span id="nowdet">Piste 32R, cap sur Pékin</span></div>
+  <div id="row">
+    <button id="play" aria-label="Lecture / pause">❚❚</button>
+    <div id="tl">
+      <div id="prog"></div>
+      <input type="range" id="slider" aria-label="Position dans le temps">
+    </div>
+    <div id="rates">
+      <button data-r="60">×60</button>
+      <button data-r="240">×240</button>
+      <button data-r="600" class="on">×600</button>
+      <button data-r="1200">×1200</button>
+    </div>
+    <button id="follow" class="on">Suivre</button>
+  </div>
+</div>
+
+<div id="tip"></div>
+
+<div id="endcard" class="panel">
+  <h3>Reconstitution terminée</h3>
+  <p>Le handshake attendu à 01:15 UTC n’a jamais eu lieu. Malgré ~260 000 km² de fonds marins sondés entre 2014 et 2026 (ATSB puis Ocean Infinity), l’épave n’a jamais été localisée. La position affichée reste la plus probable, pas une certitude.</p>
+  <button id="replay">Rejouer</button>
+</div>
+
+<script>
+"use strict";
+var D2R=Math.PI/180,R2D=180/Math.PI;
+function vec(la,lo){var a=la*D2R,b=lo*D2R;return[Math.cos(a)*Math.cos(b),Math.cos(a)*Math.sin(b),Math.sin(a)];}
+function ll(v){return[Math.asin(Math.max(-1,Math.min(1,v[2])))*R2D,Math.atan2(v[1],v[0])*R2D];}
+function gc(a,b){var u=vec(a[0],a[1]),w=vec(b[0],b[1]);return Math.acos(Math.max(-1,Math.min(1,u[0]*w[0]+u[1]*w[1]+u[2]*w[2])))*R2D;}
+function slerp(a,b,f){var u=vec(a[0],a[1]),w=vec(b[0],b[1]),d=Math.max(-1,Math.min(1,u[0]*w[0]+u[1]*w[1]+u[2]*w[2])),g=Math.acos(d);if(g<1e-7)return[a[0],a[1]];var s=Math.sin(g),p=Math.sin((1-f)*g)/s,q=Math.sin(f*g)/s;return ll([u[0]*p+w[0]*q,u[1]*p+w[1]*q,u[2]*p+w[2]*q]);}
+function dest(la,lo,brg,d){var f1=la*D2R,l1=lo*D2R,b=brg*D2R,dr=d*D2R;var f2=Math.asin(Math.sin(f1)*Math.cos(dr)+Math.cos(f1)*Math.sin(dr)*Math.cos(b));var l2=l1+Math.atan2(Math.sin(b)*Math.sin(dr)*Math.cos(f1),Math.cos(dr)-Math.sin(f1)*Math.sin(f2));return[f2*R2D,l2*R2D];}
+function brng(a,b){var f1=a[0]*D2R,f2=b[0]*D2R,dl=(b[1]-a[1])*D2R;var y=Math.sin(dl)*Math.cos(f2);var x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl);return(Math.atan2(y,x)*R2D+360)%360;}
+
+var T0=16.6953, MEFE=24.2833, T7=24.3269, TIMP=24.35, TMAX=24.45;
+var SAT=[1.5,64.5];
+var END=[-35.6,92.8];
+var WP=[
+ [16.6953,2.746,101.710],
+ [17.3536,6.937,103.585],
+ [17.3950,6.930,103.300],
+ [17.4400,6.720,102.950],
+ [17.6000,6.100,102.200],
+ [17.8667,5.300,100.280],
+ [18.0333,5.674,98.940],
+ [18.2167,6.178,97.577],
+ [18.3700,6.570,96.340],
+ [18.4767,6.775,95.478],
+ [18.6100,7.110,94.417],
+ [18.6667,7.050,94.200]
+];
+var TRAD=18.3700, TFMT=18.6667;
+
+var SAMPLES=[];
+(function(){
+ var dt=1/240, t, i, p, cum=0, prev=null;
+ for(t=T0;t<=MEFE+1e-9;t+=dt){
+   if(t<TFMT){
+     for(i=0;i<WP.length-1;i++){
+       if(t<=WP[i+1][0]){p=slerp([WP[i][1],WP[i][2]],[WP[i+1][1],WP[i+1][2]],(t-WP[i][0])/(WP[i+1][0]-WP[i][0]));break;}
+     }
+   } else {
+     p=slerp([WP[WP.length-1][1],WP[WP.length-1][2]],END,(t-TFMT)/(MEFE-TFMT));
+   }
+   if(prev)cum+=gc(prev,p)*60;
+   SAMPLES.push({t:t,la:p[0],lo:p[1],cum:cum});
+   prev=p;
+ }
+ var n=40;
+ for(i=1;i<=n;i++){
+   var u=i/n, ang=u*2.5*2*Math.PI, r=0.22*(1-u)+0.02;
+   var la=END[0]+r*Math.cos(ang), lo=END[1]+r*Math.sin(ang)/Math.cos(END[0]*D2R);
+   var tt=MEFE+(TIMP-MEFE)*u;
+   cum+=gc(prev,[la,lo])*60;
+   SAMPLES.push({t:tt,la:la,lo:lo,cum:cum});
+   prev=[la,lo];
+ }
+ SAMPLES.push({t:TMAX,la:END[0],lo:END[1],cum:cum});
+})();
+
+function idxAt(t){var lo=0,hi=SAMPLES.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(SAMPLES[m].t<=t)lo=m;else hi=m;}return lo;}
+function posAt(t){
+ if(t<=T0)return[SAMPLES[0].la,SAMPLES[0].lo];
+ if(t>=TIMP)return[END[0],END[1]];
+ var i=idxAt(t),a=SAMPLES[i],b=SAMPLES[Math.min(i+1,SAMPLES.length-1)];
+ var f=(t-a.t)/Math.max(1e-9,b.t-a.t);
+ return[a.la+(b.la-a.la)*f,a.lo+(b.lo-a.lo)*f];
+}
+function cumAt(t){var i=idxAt(Math.min(t,TIMP));var a=SAMPLES[i],b=SAMPLES[Math.min(i+1,SAMPLES.length-1)];var f=Math.max(0,Math.min(1,(t-a.t)/Math.max(1e-9,b.t-a.t)));return a.cum+(b.cum-a.cum)*f;}
+function spdAt(t){
+ if(t<=T0+0.004||t>=TIMP)return 0;
+ var a=posAt(t-0.004),b=posAt(t+0.004);
+ return gc(a,b)*60/0.008;
+}
+
+var HS=[18.4242,19.6842,20.6847,21.6908,22.6894,24.1833,24.3269];
+var HSR=HS.map(function(h){return gc(SAT,posAt(Math.min(h,T7)));});
+HSR[6]=gc(SAT,END);
+var R7=HSR[6];
+
+var EV=[
+ [16.6953,"16:41","00:41","Décollage de Kuala Lumpur","Piste 32R, cap sur Pékin — 239 personnes à bord","c"],
+ [17.0167,"17:01","01:01","Croisière établie","FL350 (~10 700 m), Mach 0,82","c"],
+ [17.1247,"17:07","01:07","Dernière transmission ACARS","Le rapport suivant, attendu à 17:37, ne sera jamais émis","c"],
+ [17.3250,"17:19","01:19","Dernier contact radio","« Good night Malaysian three seven zero »","c"],
+ [17.3536,"17:21","01:21","Transpondeur coupé","Disparition des écrans civils au point IGARI","c"],
+ [17.4200,"17:25","01:25","Demi-tour","Virage serré au sud-ouest — suivi par le radar militaire","c"],
+ [17.8667,"17:52","01:52","Passage au sud de Penang","Remontée du détroit de Malacca, plein nord-ouest","c"],
+ [18.3700,"18:22","02:22","Dernier écho radar","10 NM après le point MEKAR — sortie de toute couverture","c"],
+ [18.4242,"18:25","02:25","Reconnexion SATCOM — arc 1","Le terminal satellite redémarre et se reconnecte à Inmarsat","a"],
+ [18.6500,"18:39","02:39","Appel satellite sans réponse","Tentative de Malaysia Airlines restée vaine","i"],
+ [18.6667,"18:40","02:40","Virage final vers le sud","Déduit de l’effet Doppler (BFO) — début du corridor sud","i"],
+ [19.6842,"19:41","03:41","Handshake — arc 2","Interrogation automatique du réseau Inmarsat","a"],
+ [20.6847,"20:41","04:41","Handshake — arc 3","","a"],
+ [21.6908,"21:41","05:41","Handshake — arc 4","","a"],
+ [22.6894,"22:41","06:41","Handshake — arc 5","","a"],
+ [23.2333,"23:14","07:14","2e appel sans réponse","","i"],
+ [24.1833,"00:11","08:11","Handshake — arc 6","","a"],
+ [24.2833,"00:17","08:17","Épuisement carburant estimé","Extinction des deux réacteurs (MEFE, modèle ATSB)","i"],
+ [24.3269,"00:19","08:19","7e arc — dernier signal","Log-on partiel attribué au démarrage de l’APU ; descente très rapide (BFO)","al"],
+ [24.3500,"~00:22","~08:22","Impact estimé","Position la plus probable (dérive CSIRO / ATSB) — jamais confirmée","al"]
+];
+
+var COAST=[
+[[12,15],[12,43.5],[11.5,43.2],[10.6,44.5],[11.8,51.2],[8.0,49.7],[4.5,47.9],[1.6,44.8],[-1.7,41.6],[-4.0,39.8],[-6.9,39.5],[-10.7,40.5],[-13.0,40.6],[-15.1,40.7],[-16.5,39.9],[-18.0,37.2],[-19.9,34.9],[-21.5,35.4],[-23.9,35.5],[-26.0,32.9],[-29.9,31.0],[-33.0,27.9],[-34.0,25.6],[-34.2,22.1],[-34.8,20.0],[-34.0,18.4],[-34.5,15]],
+[[-12.0,49.3],[-15.4,50.5],[-18.2,49.4],[-22.2,47.9],[-25.0,47.1],[-25.6,45.2],[-23.6,43.7],[-19.8,44.4],[-16.2,45.9],[-13.5,48.0]],
+[[16,97.4],[13.5,98.2],[10.2,98.5],[8.4,98.2],[7.5,99.3],[6.4,99.8],[5.4,100.35],[3.8,100.9],[2.6,101.4],[1.3,103.5],[1.4,104.3],[2.6,103.8],[4.2,103.4],[5.7,102.9],[6.2,102.1],[7.4,100.6],[8.5,100.0],[9.6,99.8],[10.8,99.15],[12.6,99.9],[13.7,100.5],[16,100.9]],
+[[16,108.3],[13.8,109.3],[12.2,109.2],[10.6,107.8],[9.8,106.6],[8.6,104.9],[9.9,104.8],[10.5,103.8],[11.6,103.1],[12.7,102.1],[13.5,102.5],[16,105]],
+[[5.9,95.05],[4.7,95.5],[3.5,96.3],[2.2,97.4],[0.8,98.6],[-0.9,100.0],[-2.6,101.3],[-4.2,102.7],[-5.6,104.4],[-5.9,105.6],[-4.4,105.9],[-2.6,105.3],[-0.9,104.3],[0.6,103.6],[1.8,101.9],[3.2,100.2],[4.4,98.4],[5.3,97.2],[5.7,95.9]],
+[[-6.8,105.3],[-6.0,106.6],[-6.4,108.6],[-6.6,110.5],[-6.8,112.6],[-7.7,114.4],[-8.6,114.5],[-8.3,111.2],[-7.9,108.6],[-7.4,106.4]],
+[[-3.6,114.5],[-2.9,111.6],[-1.4,110.0],[0.9,109.1],[2.1,109.7],[3.1,111.4],[4.6,114.1],[5.9,115.6],[7.0,116.9],[5.9,118.2],[4.4,118.5],[2.0,117.9],[-0.4,117.5],[-2.6,116.4]],
+[[-12.4,130.8],[-14.1,127.4],[-15.6,124.8],[-16.4,123.1],[-17.5,122.3],[-19.7,121.2],[-20.4,118.9],[-20.8,116.9],[-21.8,114.9],[-22.6,113.7],[-24.9,113.4],[-26.2,113.2],[-28.6,114.3],[-30.6,115.0],[-32.1,115.7],[-33.7,115.1],[-34.4,115.0],[-35.1,116.9],[-35.1,117.9],[-33.9,122.1],[-32.9,126.2],[-31.5,131.3],[-31.7,133],[-12.4,133]],
+[[19.2,72.9],[15.5,73.9],[12.9,74.8],[10.0,76.2],[8.1,77.5],[10.3,79.85],[13.1,80.3],[15.9,80.8],[17.7,83.3],[19.9,86.5],[19.9,72.9]],
+[[9.8,80.15],[8.9,81.05],[7.6,81.85],[6.2,81.6],[6.0,80.55],[6.9,79.9],[8.7,79.95]],
+[[13.4,92.95],[12.0,92.65],[10.5,92.35],[10.5,92.75],[12.0,93.05],[13.4,93.15]],
+[[9.2,92.7],[8.0,93.4],[6.9,93.85],[7.0,93.6],[8.1,93.15],[9.2,92.5]]
+];
+var ISLES=[[-21.1,55.53],[-20.3,57.55],[-19.7,63.42],[-12.2,96.9],[-10.5,105.7]];
+
+var DEB=[
+ [-20.94,55.65,"Flaperon","Saint-André, La Réunion","29 juil. 2015","Confirmé (numéros de série)"],
+ [-5.24,39.75,"Volet externe droit","Île de Pemba, Tanzanie","20 juin 2016","Confirmé (numéro de pièce)"],
+ [-20.10,57.70,"Bord de fuite d’aile","Île Maurice","mai 2016","Confirmé"],
+ [-22.02,35.32,"Panneau « NO STEP »","Vilankulos, Mozambique","27 févr. 2016","Quasi certain"],
+ [-24.99,34.00,"Carénage de volet","Xai-Xai, Mozambique","déc. 2015","Quasi certain"],
+ [-34.18,22.13,"Capot moteur Rolls-Royce","Mossel Bay, Afrique du Sud","mars 2016","Quasi certain"],
+ [-19.68,63.42,"Panneau de cabine","Île Rodrigues, Maurice","mars 2016","Quasi certain"],
+ [-17.09,49.85,"Débris multiples","Côte est de Madagascar","2016-2017","Probable"]
+];
+var HOT=[
+ [-35.6,92.8,"Dérive CSIRO / ATSB (2017)","Point le plus probable selon la modélisation des courants"],
+ [-34.23,93.79,"Étude UGIB (2020)","Base de la zone de recherche 2025-26"]
+];
+var CITIES=[
+ [2.746,101.710,"Kuala Lumpur",0],
+ [5.40,100.31,"Penang",16],
+ [6.937,103.585,"IGARI",13],
+ [6.51,96.51,"MEKAR",13],
+ [-31.95,115.86,"Perth",0]
+];
+
+function arcSeg(radius,b0,b1,step){var pts=[];for(var b=b0;b<=b1;b+=step)pts.push(dest(SAT[0],SAT[1],b,radius));return pts;}
+function thetaForLat(lat,R){var v=(Math.sin(lat*D2R)-Math.sin(SAT[0]*D2R)*Math.cos(R*D2R))/(Math.cos(SAT[0]*D2R)*Math.sin(R*D2R));return Math.acos(Math.max(-1,Math.min(1,v)))*R2D;}
+var ARCS=HSR.map(function(r){return arcSeg(r,95,190,.6);});
+var GHOST=arcSeg(R7,318,438,.8);
+function bandPts(latN,latS,hw){
+ var t0=thetaForLat(latN,R7),t1=thetaForLat(latS,R7),pts=[],b;
+ for(b=t0;b<=t1;b+=.5)pts.push(dest(SAT[0],SAT[1],b,R7+hw));
+ for(b=t1;b>=t0;b-=.5)pts.push(dest(SAT[0],SAT[1],b,R7-hw));
+ return pts;
+}
+var BANDS=[
+ {pts:bandPts(-32.8,-39.4,.62),col:"127,166,201",lbl:"ATSB 2014-17 · 120 000 km²",anc:dest(SAT[0],SAT[1],thetaForLat(-38.2,R7),R7+1.5)},
+ {pts:bandPts(-25.0,-32.8,.45),col:"95,127,159",lbl:"Ocean Infinity 2018",anc:dest(SAT[0],SAT[1],thetaForLat(-28.2,R7),R7+1.2)},
+ {pts:bandPts(-33.0,-36.0,.80),col:"79,201,143",lbl:"Ocean Infinity 2025-26",anc:dest(SAT[0],SAT[1],thetaForLat(-34.4,R7),R7-3.4)}
+];
+var ARC7LBL=dest(SAT[0],SAT[1],112,R7);
+var GHOSTLBL=dest(SAT[0],SAT[1],30,R7);
+
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var W=0,H=0,DPR=1;
+function resize(){DPR=window.devicePixelRatio||1;W=window.innerWidth;H=window.innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
+window.addEventListener("resize",resize);
+resize();
+
+var view={cx:100.5,cy:4.5,ppd:30};
+function sx(lo){return W/2+(lo-view.cx)*view.ppd;}
+function sy(la){return H/2-(la-view.cy)*view.ppd;}
+function scr(p){return[sx(p[1]),sy(p[0])];}
+
+var flags={conf:true,inf:true,arcs:true,zones:true,deb:true};
+var simT=T0, playing=true, rate=600, follow=true, ended=false;
+var pings=[];
+var pingDone=HS.map(function(){return false;});
+var RM=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+var evbox=document.getElementById("evts");
+EV.forEach(function(e){
+ var cls={c:"",i:"inf",a:"inf",al:"al"}[e[5]];
+ var div=document.createElement("div");
+ div.className="evt "+cls;
+ div.innerHTML="<time><b>"+e[1]+"</b>"+e[2]+"</time><div><div class='l'>"+e[3]+"</div>"+(e[4]?"<div class='d'>"+e[4]+"</div>":"")+"</div>";
+ evbox.appendChild(div);
+});
+var evEls=[].slice.call(evbox.children);
+
+var slider=document.getElementById("slider");
+slider.min=Math.round(T0*3600);slider.max=Math.round(TMAX*3600);slider.step=10;slider.value=slider.min;
+var tl=document.getElementById("tl");
+HS.forEach(function(h){var d=document.createElement("div");d.className="tick";d.style.background="var(--arc)";d.style.left=((h-T0)/(TMAX-T0)*100)+"%";tl.appendChild(d);});
+[[TRAD,"var(--conf)"],[TIMP,"var(--alert)"]].forEach(function(k){var d=document.createElement("div");d.className="tick";d.style.background=k[1];d.style.left=((k[0]-T0)/(TMAX-T0)*100)+"%";tl.appendChild(d);});
+
+var $=function(id){return document.getElementById(id);};
+function hhmmss(h){h=((h%24)+24)%24;var H2=Math.floor(h),M=Math.floor((h-H2)*60),S=Math.floor(((h-H2)*60-M)*60);function p(n){return(n<10?"0":"")+n;}return p(H2)+":"+p(M)+":"+p(S);}
+function ppdTarget(t){
+ if(t<18.55)return 30;
+ if(t<19.8)return 30+(9-30)*(t-18.55)/(19.8-18.55);
+ if(t<24.27)return 9;
+ return 24;
+}
+function srcTxt(t){
+ if(t<17.3536)return"Radar civil + ADS-B";
+ if(t<TRAD)return"Radar militaire";
+ if(t<T7)return"Inmarsat (BTO/BFO)";
+ return"—";
+}
+
+var HITS=[];
+function poly(pts,close){
+ ctx.beginPath();
+ for(var i=0;i<pts.length;i++){var x=sx(pts[i][1]),y=sy(pts[i][0]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+ if(close)ctx.closePath();
+}
+var JET=new Path2D("M12 1.5l2 6.5 8 4v2.2l-8-1.9v5.2l2.6 2v1.8L12 20.2 7.4 21.3v-1.8l2.6-2v-5.2l-8 1.9V12l8-4z");
+
+function render(now){
+ HITS.length=0;
+ ctx.fillStyle="#0A1420";ctx.fillRect(0,0,W,H);
+ var lonMin=view.cx-(W/2)/view.ppd,lonMax=view.cx+(W/2)/view.ppd;
+ var latMax=view.cy+(H/2)/view.ppd,latMin=view.cy-(H/2)/view.ppd;
+ ctx.strokeStyle="rgba(148,170,190,.06)";ctx.lineWidth=1;
+ ctx.fillStyle="#3A4756";ctx.font="10px ui-monospace,Menlo,monospace";
+ var g;
+ for(g=Math.ceil(lonMin/10)*10;g<=lonMax;g+=10){
+  var x=sx(g);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+  if(view.ppd>3.5)ctx.fillText((g<0?-g+"O":g+"E"),x+3,14);
+ }
+ for(g=Math.ceil(latMin/10)*10;g<=latMax;g+=10){
+  var y=sy(g);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+  if(view.ppd>3.5)ctx.fillText((g<0?-g+"S":g+"N"),6,y-4);
+ }
+ if(flags.zones){
+  BANDS.forEach(function(b){
+   poly(b.pts,true);
+   ctx.fillStyle="rgba("+b.col+",.14)";ctx.fill();
+   ctx.strokeStyle="rgba("+b.col+",.65)";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+  });
+ }
+ ctx.lineJoin="round";
+ COAST.forEach(function(c){
+  poly(c,true);
+  ctx.fillStyle="#111A24";ctx.fill();
+  ctx.strokeStyle="#26313D";ctx.lineWidth=1;ctx.stroke();
+ });
+ ctx.fillStyle="#26313D";
+ ISLES.forEach(function(p){var s=scr(p);ctx.beginPath();ctx.arc(s[0],s[1],2.5,0,7);ctx.fill();});
+ if(flags.zones&&view.ppd>=4&&view.ppd<=18){
+  ctx.font="11px system-ui,sans-serif";
+  BANDS.forEach(function(b){
+   var s=scr(b.anc);ctx.fillStyle="rgba("+b.col+",.95)";ctx.fillText(b.lbl,s[0],s[1]);
+  });
+ }
+ if(flags.arcs){
+  ctx.strokeStyle="rgba(92,107,124,.5)";ctx.lineWidth=1.2;ctx.setLineDash([2,7]);
+  poly(GHOST,false);ctx.stroke();ctx.setLineDash([]);
+  if(view.ppd<12){var gl=scr(GHOSTLBL);ctx.fillStyle="rgba(92,107,124,.8)";ctx.font="11px system-ui,sans-serif";ctx.fillText("corridor nord — exclu (Doppler)",gl[0],gl[1]);}
+  for(var k=0;k<HS.length;k++){
+   if(simT<HS[k])continue;
+   var last7=k===6;
+   ctx.strokeStyle=last7?"rgba(160,139,255,.95)":"rgba(160,139,255,.5)";
+   ctx.lineWidth=last7?2.6:1.3;
+   if(!last7)ctx.setLineDash([6,7]);
+   poly(ARCS[k],false);ctx.stroke();ctx.setLineDash([]);
+  }
+  if(simT>=T7){var al=scr(ARC7LBL);ctx.fillStyle="#A08BFF";ctx.font="600 12px system-ui,sans-serif";ctx.fillText("7e arc — 00:19 UTC",al[0]+8,al[1]-6);}
+  var ss=scr(SAT);
+  ctx.strokeStyle="#A08BFF";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(ss[0],ss[1],4,0,7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ss[0]-8,ss[1]);ctx.lineTo(ss[0]+8,ss[1]);ctx.moveTo(ss[0],ss[1]-8);ctx.lineTo(ss[0],ss[1]+8);ctx.stroke();
+  HITS.push({x:ss[0],y:ss[1],r:12,html:"<b>Inmarsat-3 F1</b><div class='m'>Point sub-satellite ~64,5°E. Les 7 « handshakes » horaires avec ce satellite sont les seules traces après 18:22 UTC.</div>"});
+ }
+ var i=idxAt(Math.min(simT,TIMP));
+ if(flags.conf){
+  ctx.strokeStyle="#59B7FF";ctx.lineWidth=3;ctx.lineCap="round";
+  var lim=Math.min(i+1,idxAt(TRAD)+1);
+  ctx.beginPath();
+  for(var a=0;a<lim;a++){var x1=sx(SAMPLES[a].lo),y1=sy(SAMPLES[a].la);if(a===0)ctx.moveTo(x1,y1);else ctx.lineTo(x1,y1);}
+  if(simT<TRAD){var pc=posAt(simT);ctx.lineTo(sx(pc[1]),sy(pc[0]));}
+  ctx.stroke();
+ }
+ if(flags.inf&&simT>TRAD){
+  ctx.strokeStyle="#F0A63C";ctx.lineWidth=2.5;ctx.setLineDash([7,7]);
+  var j0=idxAt(TRAD);
+  ctx.beginPath();
+  for(var b2=j0;b2<=i;b2++){var x2=sx(SAMPLES[b2].lo),y2=sy(SAMPLES[b2].la);if(b2===j0)ctx.moveTo(x2,y2);else ctx.lineTo(x2,y2);}
+  var pi=posAt(simT);ctx.lineTo(sx(pi[1]),sy(pi[0]));
+  ctx.stroke();ctx.setLineDash([]);
+ }
+ ctx.font="11px system-ui,sans-serif";
+ CITIES.forEach(function(c){
+  if(view.ppd<c[3])return;
+  var s=scr([c[0],c[1]]);
+  ctx.fillStyle="#B9C6D4";ctx.beginPath();ctx.arc(s[0],s[1],2.5,0,7);ctx.fill();
+  ctx.fillText(c[2],s[0]+6,s[1]+4);
+ });
+ if(flags.deb){
+  DEB.forEach(function(d){
+   var s=scr([d[0],d[1]]);
+   ctx.fillStyle="rgba(240,166,60,.55)";ctx.strokeStyle="#F0A63C";ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.arc(s[0],s[1],5,0,7);ctx.fill();ctx.stroke();
+   HITS.push({x:s[0],y:s[1],r:11,html:"<b>"+d[2]+"</b><br>"+d[3]+"<div class='m'>"+d[4]+" · "+d[5]+"</div>"});
+  });
+ }
+ HOT.forEach(function(h){
+  var s=scr([h[0],h[1]]);
+  ctx.strokeStyle="#D9E2EB";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(s[0]-4,s[1]-4);ctx.lineTo(s[0]+4,s[1]+4);ctx.moveTo(s[0]+4,s[1]-4);ctx.lineTo(s[0]-4,s[1]+4);ctx.stroke();
+  HITS.push({x:s[0],y:s[1],r:10,html:"<b>"+h[2]+"</b><div class='m'>"+h[3]+"</div>"});
+ });
+ pings=pings.filter(function(pg){return now-pg.t0<1700;});
+ var ssat=scr(SAT);
+ pings.forEach(function(pg){
+  var age=(now-pg.t0)/1700,s=scr(pg.p);
+  ctx.globalAlpha=1-age;
+  ctx.strokeStyle="#A08BFF";ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.arc(s[0],s[1],RM?10:6+age*38,0,7);ctx.stroke();
+  ctx.setLineDash([3,6]);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(ssat[0],ssat[1]);ctx.stroke();ctx.setLineDash([]);
+  ctx.globalAlpha=1;
+ });
+ var p=posAt(simT);
+ var sp=scr(p);
+ if(simT<TIMP){
+  var q=posAt(Math.min(simT+0.01,TIMP-0.001));
+  var ang=brng(p,q)*D2R;
+  ctx.save();
+  ctx.translate(sp[0],sp[1]);ctx.rotate(ang);ctx.scale(1.15,1.15);ctx.translate(-12,-12);
+  ctx.shadowColor=simT>TRAD?"rgba(240,166,60,.6)":"rgba(89,183,255,.55)";ctx.shadowBlur=8;
+  ctx.fillStyle=simT>TRAD?"#F0A63C":"#59B7FF";
+  ctx.fill(JET);
+  ctx.restore();
+ } else {
+  var se=scr(END);
+  var ph=RM?0.35:((now%2000)/2000);
+  [ph,(ph+.5)%1].forEach(function(f){
+   ctx.globalAlpha=1-f;ctx.strokeStyle="#FF554B";ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(se[0],se[1],5+f*24,0,7);ctx.stroke();ctx.globalAlpha=1;
+  });
+  ctx.fillStyle="#FF554B";ctx.beginPath();ctx.arc(se[0],se[1],5,0,7);ctx.fill();
+  ctx.font="600 12px system-ui,sans-serif";
+  ctx.fillText("Impact estimé · 35,6°S 92,8°E",se[0]+12,se[1]-10);
+  HITS.push({x:se[0],y:se[1],r:14,html:"<b>Impact estimé</b><br>35,6°S · 92,8°E<div class='m'>Meilleure estimation (dérive CSIRO / ATSB 2017). Zone sondée à plusieurs reprises — épave jamais localisée.</div>"});
+ }
+}
+
+function updUI(){
+ var ei=-1;EV.forEach(function(e,k){if(simT>=e[0])ei=k;});
+ evEls.forEach(function(el,k){
+  el.classList.toggle("on",k===ei);
+  el.classList.toggle("past",k<ei);
+ });
+ if(ei>=0){
+  $("nowlbl").textContent=EV[ei][3];
+  $("nowdet").textContent=EV[ei][1]+" UTC · "+EV[ei][2]+" MYT"+(EV[ei][4]?" — "+EV[ei][4]:"");
+  if(playing&&evEls[ei].scrollIntoView)evEls[ei].scrollIntoView({block:"nearest"});
+ }
+ $("tutc").textContent=hhmmss(simT);
+ $("tmyt").textContent=hhmmss(simT+8);
+ var kt=Math.round(spdAt(simT));
+ $("spd").textContent=simT>=TIMP?"—":kt+" kt · "+Math.round(kt*1.852)+" km/h";
+ $("dist").textContent=Math.round(cumAt(simT)).toLocaleString("fr-FR")+" NM";
+ var fu=Math.max(0,49100*(1-(simT-T0)/(MEFE-T0)));
+ $("fuel").textContent=Math.round(fu).toLocaleString("fr-FR")+" kg";
+ document.querySelector("#fbar i").style.width=(fu/491).toFixed(1)+"%";
+ $("srcv").textContent=srcTxt(simT);
+ slider.value=Math.round(simT*3600);
+ $("prog").style.width=((simT-T0)/(TMAX-T0)*100)+"%";
+ if(simT>=TMAX-1e-6&&!ended){ended=true;playing=false;$("play").textContent="▶";$("endcard").classList.add("show");}
+ if(simT<TMAX-1e-6&&ended){ended=false;$("endcard").classList.remove("show");}
+}
+
+var last=null;
+function loop(ts){
+ if(last===null)last=ts;
+ var dt=(ts-last)/1000;last=ts;
+ if(playing)simT=Math.min(TMAX,simT+dt*rate/3600);
+ HS.forEach(function(h,k){
+  if(simT>=h&&!pingDone[k]){
+   pingDone[k]=true;
+   if(simT-h<0.03)pings.push({t0:ts,p:posAt(simT)});
+  }
+  if(simT<h)pingDone[k]=false;
+ });
+ if(follow){
+  var p=posAt(simT);
+  view.cx=p[1];view.cy=p[0];
+  var tp=ppdTarget(simT);
+  view.ppd+=(tp-view.ppd)*Math.min(1,dt*2.5);
+ }
+ render(ts);
+ updUI();
+ requestAnimationFrame(loop);
+}
+
+function unfollow(){follow=false;$("follow").classList.remove("on");}
+var ptrs={},dragging=false,pinch0=null;
+cv.addEventListener("pointerdown",function(e){
+ cv.setPointerCapture(e.pointerId);
+ ptrs[e.pointerId]=[e.clientX,e.clientY];
+ var ks=Object.keys(ptrs);
+ if(ks.length===2){
+  var a=ptrs[ks[0]],b=ptrs[ks[1]];
+  pinch0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),ppd:view.ppd,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2],
+   geo:[view.cy+((H/2)-((a[1]+b[1])/2))/view.ppd, view.cx+(((a[0]+b[0])/2)-(W/2))/view.ppd]};
+ }
+ dragging=true;cv.classList.add("drag");hideTip();
+});
+cv.addEventListener("pointermove",function(e){
+ if(ptrs[e.pointerId]){
+  var prev=ptrs[e.pointerId];
+  ptrs[e.pointerId]=[e.clientX,e.clientY];
+  var ks=Object.keys(ptrs);
+  if(ks.length===1){
+   view.cx-=(e.clientX-prev[0])/view.ppd;
+   view.cy+=(e.clientY-prev[1])/view.ppd;
+   unfollow();
+  } else if(ks.length===2&&pinch0){
+   var a=ptrs[ks[0]],b=ptrs[ks[1]];
+   var d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   var np=Math.max(2.2,Math.min(90,pinch0.ppd*d/pinch0.d));
+   var mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+   view.ppd=np;
+   view.cx=pinch0.geo[1]-(mid[0]-W/2)/np;
+   view.cy=pinch0.geo[0]+(mid[1]-H/2)/np;
+   unfollow();
+  }
+ } else {
+  hover(e.clientX,e.clientY);
+ }
+});
+function endPtr(e){delete ptrs[e.pointerId];if(Object.keys(ptrs).length<2)pinch0=null;if(Object.keys(ptrs).length===0){dragging=false;cv.classList.remove("drag");}}
+cv.addEventListener("pointerup",function(e){endPtr(e);hover(e.clientX,e.clientY,true);});
+cv.addEventListener("pointercancel",endPtr);
+cv.addEventListener("wheel",function(e){
+ e.preventDefault();
+ var f=Math.exp(-e.deltaY*0.0015);
+ var np=Math.max(2.2,Math.min(90,view.ppd*f));
+ var glo=view.cx+(e.clientX-W/2)/view.ppd;
+ var gla=view.cy-(e.clientY-H/2)/view.ppd;
+ view.ppd=np;
+ view.cx=glo-(e.clientX-W/2)/np;
+ view.cy=gla-(H/2-e.clientY)/np;
+ unfollow();
+},{passive:false});
+$("zin").addEventListener("click",function(){view.ppd=Math.min(90,view.ppd*1.4);unfollow();});
+$("zout").addEventListener("click",function(){view.ppd=Math.max(2.2,view.ppd/1.4);unfollow();});
+
+var tip=$("tip");
+function hideTip(){tip.style.display="none";}
+function hover(x,y,isTap){
+ if(dragging){hideTip();return;}
+ var best=null,bd=1e9;
+ for(var i=0;i<HITS.length;i++){
+  var h=HITS[i],d=Math.hypot(h.x-x,h.y-y);
+  if(d<=h.r+(isTap?8:0)&&d<bd){bd=d;best=h;}
+ }
+ if(best){
+  tip.innerHTML=best.html;
+  tip.style.display="block";
+  var tw=tip.offsetWidth,th=tip.offsetHeight;
+  tip.style.left=Math.min(W-tw-10,Math.max(10,x+14))+"px";
+  tip.style.top=Math.min(H-th-10,Math.max(10,y+14))+"px";
+ } else hideTip();
+}
+
+$("play").addEventListener("click",function(){
+ if(simT>=TMAX-1e-6)simT=T0;
+ playing=!playing;
+ this.textContent=playing?"❚❚":"▶";
+});
+$("replay").addEventListener("click",function(){simT=T0;playing=true;$("play").textContent="❚❚";follow=true;$("follow").classList.add("on");view.ppd=30;});
+slider.addEventListener("input",function(){simT=this.value/3600;playing=false;$("play").textContent="▶";});
+[].slice.call(document.querySelectorAll("#rates button")).forEach(function(b){
+ b.addEventListener("click",function(){
+  rate=+this.dataset.r;
+  document.querySelectorAll("#rates button").forEach(function(x){x.classList.remove("on");});
+  this.classList.add("on");
+ });
+});
+$("follow").addEventListener("click",function(){follow=!follow;this.classList.toggle("on",follow);});
+[].slice.call(document.querySelectorAll("#legend .lg")).forEach(function(el){
+ el.addEventListener("click",function(){
+  var g=this.dataset.g;this.classList.toggle("off");
+  flags[g]=!this.classList.contains("off");
+ });
+});
+document.addEventListener("keydown",function(e){
+ if(e.code==="Space"&&e.target.tagName!=="INPUT"){e.preventDefault();$("play").click();}
+});
+window.__seek=function(t){simT=t;playing=false;$("play").textContent="▶";};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

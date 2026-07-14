@@ -1,0 +1,43 @@
+name: "🔭 Observation"
+description: "Un fait, un document, un débris, un témoignage sourcé — un élément factuel vérifiable."
+title: "[Observation] "
+labels: ["observation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de contribuer. **Seuls les faits sourcés sont acceptés.** Pas d'accusation de personnes,
+        pas de spéculation présentée comme un fait. Les contributions sans source vérifiable sont fermées.
+  - type: textarea
+    id: fait
+    attributes:
+      label: L'observation
+      description: Décrivez le fait de la manière la plus factuelle possible.
+      placeholder: "Ex. : Un débris de volet a été retrouvé le… à… avec le numéro de pièce…"
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Lien vers un rapport officiel, un article, une publication scientifique, une archive…
+      placeholder: "https://…"
+    validations:
+      required: true
+  - type: dropdown
+    id: fiabilite
+    attributes:
+      label: Fiabilité estimée
+      options:
+        - "Source primaire (rapport officiel, publication scientifique)"
+        - "Source secondaire (presse, analyste reconnu)"
+        - "Témoignage / non confirmé"
+    validations:
+      required: true
+  - type: checkboxes
+    id: regles
+    attributes:
+      label: Règles
+      options:
+        - label: "Ma contribution est factuelle, sourcée, et ne met en cause aucune personne nommément."
+          required: true

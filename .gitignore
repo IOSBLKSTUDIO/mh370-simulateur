@@ -1,0 +1,9 @@
+node_modules/
+site/node_modules/
+site/dist/
+site/dist-artifact/
+*.log
+.DS_Store
+.env
+.env.*
+site/.vite/

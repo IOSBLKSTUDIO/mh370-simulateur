@@ -1,0 +1,44 @@
+name: "🧭 Hypothèse / scénario"
+description: "Un scénario de fin de vol, idéalement construit dans le Laboratoire de trajectoires."
+title: "[Hypothèse] "
+labels: ["hypothèse"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Décrivez un scénario et **les éléments pour ET contre**. Une hypothèse n'est pas une certitude :
+        présentez-la comme telle. Les théories mettant en cause des personnes nommément sont refusées.
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Le scénario
+      description: Résumez l'hypothèse (trajectoire, cause supposée, fin de vol).
+    validations:
+      required: true
+  - type: input
+    id: labo
+    attributes:
+      label: Lien du scénario dans le Laboratoire (optionnel)
+      description: "Collez l'URL du site avec vos paramètres, si vous avez utilisé l'onglet Laboratoire."
+      placeholder: "https://…/#lab"
+  - type: textarea
+    id: pour
+    attributes:
+      label: Éléments POUR
+      description: Faits ou données qui soutiennent ce scénario (avec sources si possible).
+    validations:
+      required: true
+  - type: textarea
+    id: contre
+    attributes:
+      label: Éléments CONTRE
+      description: Faits qui contredisent ou affaiblissent ce scénario. (Une hypothèse honnête liste ses faiblesses.)
+    validations:
+      required: true
+  - type: checkboxes
+    id: regles
+    attributes:
+      label: Règles
+      options:
+        - label: "Je présente ceci comme une hypothèse, sans accuser aucune personne nommément."
+          required: true

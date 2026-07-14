@@ -1,0 +1,47 @@
+name: "📐 Calcul / modèle"
+description: "Une erreur repérée, une constante à corriger, un raffinement d'un modèle (BTO, BFO, carburant, dérive, Monte-Carlo)."
+title: "[Calcul] "
+labels: ["calcul"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Les modèles sont dans `site/src/lib` et les constantes dans `site/src/data`. Pour une correction de code,
+        une **pull request** est encore mieux qu'une issue. Merci de citer votre source primaire.
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module concerné
+      options:
+        - "bto.ts — anneaux / distance satellite"
+        - "bfo.ts — Doppler / effet de fréquence"
+        - "nav.ts — modes de navigation"
+        - "fuel.ts — carburant / endurance"
+        - "montecarlo.ts — pondération / vraisemblance"
+        - "isa.ts — atmosphère standard"
+        - "Données (data/inmarsat.ts, environment.ts, zones.ts…)"
+        - "Autre"
+    validations:
+      required: true
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Problème ou amélioration
+      description: Décrivez le calcul concerné, la valeur actuelle et la valeur/formule proposée.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Publication ou rapport justifiant la correction (Ashton 2014, ATSB, DSTG, Holland, UGIB…).
+      placeholder: "https://…"
+    validations:
+      required: true
+  - type: checkboxes
+    id: regles
+    attributes:
+      label: Règles
+      options:
+        - label: "Ma proposition est justifiée par une source vérifiable citée ci-dessus."
+          required: true
